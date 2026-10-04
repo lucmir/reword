@@ -15,6 +15,7 @@ public final class PromptStore: ObservableObject {
            let loaded = try? JSONDecoder().decode([Preset].self, from: data),
            !loaded.isEmpty {
             presets = loaded
+            if upgradeUneditedSeedPrompts() { save() }
         } else {
             presets = Self.seedPresets
             save()
@@ -55,6 +56,20 @@ public final class PromptStore: ObservableObject {
         save()
     }
 
+    /// Replaces any prompt that still exactly matches a previous seed prompt
+    /// (i.e. the user never edited it) with the current seed text. Returns
+    /// whether anything changed.
+    private func upgradeUneditedSeedPrompts() -> Bool {
+        var changed = false
+        for index in presets.indices {
+            guard let seedName = Self.legacySeedPrompts[presets[index].prompt],
+                  let seed = Self.seedPresets.first(where: { $0.name == seedName }) else { continue }
+            presets[index].prompt = seed.prompt
+            changed = true
+        }
+        return changed
+    }
+
     private func save() {
         do {
             try FileManager.default.createDirectory(
@@ -85,5 +100,15 @@ public final class PromptStore: ObservableObject {
                prompt: "Correct spelling, grammar, and punctuation errors in the text. Change nothing else: keep the original wording, tone, and sentence structure, and don't rephrase anything that is already correct. Keep the author's spelling variant (e.g. US vs. UK English) and deliberate informal choices such as all-lowercase chat messages or sentence fragments. If there are no errors, return the text unchanged.\n\n" + sharedRules),
         Preset(name: "Shorten",
                prompt: "Shorten the text to roughly half its length. Cut filler, repetition, and hedging, and merge overlapping points, while keeping every key fact, request, name, and date. Keep the original tone and point of view. If the text is already very short, trim only what is clearly unnecessary.\n\n" + sharedRules),
+    ]
+
+    // Seed prompts shipped in earlier versions, mapped to the name of the seed
+    // preset that supersedes them. Keep old entries when changing seeds again.
+    static let legacySeedPrompts: [String: String] = [
+        "You are a writing assistant. Rewrite the user's text to improve clarity, flow, and tone while preserving its meaning, language, and formatting. Return only the rewritten text, with no preamble or explanation.": "Improve writing",
+        "Rewrite the user's text in a professional, formal tone suitable for business email, preserving its meaning and language. Return only the rewritten text.": "Make formal",
+        "Rewrite the user's text in a friendly, casual tone suitable for chat (e.g. Slack), preserving its meaning and language. Return only the rewritten text.": "Make casual",
+        "Correct spelling, grammar, and punctuation in the user's text. Change nothing else — keep wording, tone, and formatting. Return only the corrected text.": "Fix grammar",
+        "Rewrite the user's text to be roughly half as long while keeping all essential meaning and the same tone and language. Return only the rewritten text.": "Shorten",
     ]
 }

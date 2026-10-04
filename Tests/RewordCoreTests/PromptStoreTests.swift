@@ -84,4 +84,36 @@ final class PromptStoreTests: XCTestCase {
         XCTAssertEqual(store.presets.filter(\.isDefault).count, 1)
         XCTAssertEqual(store.presets[1].prompt, "edited")
     }
+
+    func testUpgradesUneditedLegacySeedPromptsOnLoad() throws {
+        let legacyImprove = PromptStore.legacySeedPrompts.first { $0.value == "Improve writing" }!.key
+        let legacyShorten = PromptStore.legacySeedPrompts.first { $0.value == "Shorten" }!.key
+        let unedited = Preset(name: "Improve writing", prompt: legacyImprove, isDefault: true)
+        let renamed = Preset(name: "Make it short", prompt: legacyShorten)
+        let edited = Preset(name: "Make formal", prompt: "My own formal prompt.")
+        let custom = Preset(name: "Pirate", prompt: "Rewrite as a pirate.")
+        try FileManager.default.createDirectory(at: tempURL.deletingLastPathComponent(),
+                                                withIntermediateDirectories: true)
+        try JSONEncoder().encode([unedited, renamed, edited, custom]).write(to: tempURL)
+
+        let store = PromptStore(fileURL: tempURL)
+        let seedPrompt = { name in PromptStore.seedPresets.first { $0.name == name }!.prompt }
+        XCTAssertEqual(store.presets.map(\.id), [unedited.id, renamed.id, edited.id, custom.id])
+        XCTAssertEqual(store.presets[0].prompt, seedPrompt("Improve writing"))
+        XCTAssertTrue(store.presets[0].isDefault)
+        XCTAssertEqual(store.presets[1].name, "Make it short")
+        XCTAssertEqual(store.presets[1].prompt, seedPrompt("Shorten"))
+        XCTAssertEqual(store.presets[2], edited)
+        XCTAssertEqual(store.presets[3], custom)
+
+        // The upgrade is persisted.
+        XCTAssertEqual(PromptStore(fileURL: tempURL).presets, store.presets)
+    }
+
+    func testEveryLegacySeedPromptMapsToACurrentSeed() {
+        let seedNames = Set(PromptStore.seedPresets.map(\.name))
+        for name in PromptStore.legacySeedPrompts.values {
+            XCTAssertTrue(seedNames.contains(name), "\(name) is not a current seed preset")
+        }
+    }
 }

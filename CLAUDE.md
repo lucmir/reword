@@ -27,7 +27,7 @@ Sources/RewordCore/           # Pure Swift, ZERO AppKit — unit-tested business
   AnthropicProvider.swift     # URLSession call to /v1/messages (no SDK)
   TextCapture.swift           # TextCaptureService: capture/replace orchestration + fallback logic
   RewordCore.swift            # (umbrella/misc)
-Tests/RewordCoreTests/        # 25 tests: PromptStore, AnthropicProvider (mocked URLSession),
+Tests/RewordCoreTests/        # 27 tests: PromptStore, AnthropicProvider (mocked URLSession),
                               #   TextCaptureService (fake strategies), SmokeTests
 App/                          # The macOS app — OS-coupled code, NOT built by SwiftPM
   project.yml                 # XcodeGen spec; generates Reword.xcodeproj (gitignored)
@@ -61,7 +61,7 @@ docs/
 **Core library tests** (fast, no Xcode project needed):
 
 ```bash
-swift test                    # from repo root — runs the 25 RewordCore tests
+swift test                    # from repo root — runs the 27 RewordCore tests
 ```
 
 **Full app build** (requires Xcode 16+ and XcodeGen):
@@ -103,6 +103,10 @@ the generated project's format (77).
   `PromptStore.update(_:)` deliberately preserves the stored `isDefault` flag so
   editing a preset can't accidentally clear/steal the default; use `setDefault(id:)`
   to change it. There is always at least one preset and always exactly one default.
+  When changing `seedPresets` prompts, move the old text into `legacySeedPrompts`:
+  on load, any stored prompt that still exactly matches a legacy seed (i.e. was
+  never edited) is upgraded to the current seed text. Existing installs never
+  re-seed otherwise.
 - **Dependency injection** goes through `AppServices.shared` (`App/Sources/RewordApp.swift`).
   Everything OS-facing is constructed there so the coordinator/providers stay testable.
 
