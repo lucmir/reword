@@ -97,7 +97,7 @@ the generated project's format (77).
   To set it manually:
   `security add-generic-password -s com.lucmir.reword -a anthropic-api-key -w "<key>"`
 - **Bundle identifier:** `com.lucmir.reword`. **Model default:** `claude-opus-4-8`
-  (options include `claude-sonnet-5`, `claude-haiku-4-5`), read from
+  (options include `claude-opus-5-5`, `claude-sonnet-5`, `claude-haiku-4-5`), read from
   `UserDefaults "model"`.
 - **Presets** persist to `~/Library/Application Support/Reword/presets.json`.
   `PromptStore.update(_:)` deliberately preserves the stored `isDefault` flag so
